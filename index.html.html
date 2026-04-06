@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ТЪРСАЧИ НА СЪКРОВИЩА - Пълен вариант</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0; padding: 0; font-family: 'Comfortaa', sans-serif;
+            background: #4cc9f0 url('https://i.postimg.cc/wxmzNGDk/Gemini-Generated-Image-h5gww5h5gww5h5gw.png') no-repeat center center fixed;
+            background-size: cover; display: flex; flex-direction: column; align-items: center; height: 100vh; overflow: hidden; touch-action: none;
+        }
+
+        .screen-container { display: none; width: 100%; height: 100%; position: relative; z-index: 10; }
+        .active { display: flex !important; }
+
+        #setup-screen, #result-screen { flex-direction: column; align-items: center; justify-content: center; }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95); padding: 25px; border-radius: 20px;
+            box-shadow: 0 10px 0 #bdc3c7; width: 90%; max-width: 480px; border: 4px solid white; text-align: center;
+        }
+
+        #game-screen { flex-direction: row; justify-content: flex-end; align-items: center; padding-right: 20px; box-sizing: border-box; }
+        .island-view { flex: 1; height: 100%; }
+
+        .game-panel {
+            width: 45%; max-width: 500px; height: 92vh; background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px); border-radius: 30px; padding: 20px; border: 5px solid rgba(255,255,255,0.8);
+            display: flex; flex-direction: column; box-shadow: 0 15px 35px rgba(0,0,0,0.3); position: relative;
+        }
+
+        .pool {
+            background: rgba(255,255,255,0.4); border-radius: 20px; width: 100%; height: 65%;
+            position: relative; overflow: hidden; margin-top: 10px; border: 2px dashed rgba(255,255,255,0.6);
+        }
+
+        .word {
+            background: white; padding: 10px 18px; border-radius: 12px; font-weight: bold; font-size: 1rem;
+            color: #2c3e50; box-shadow: 0 5px 0 #95a5a6; position: absolute; cursor: grab; user-select: none;
+            transition: background-color 0.3s; z-index: 10; white-space: nowrap;
+        }
+
+        .chest-area { display: flex; justify-content: space-around; gap: 8px; margin-top: 15px; }
+        .chest {
+            width: 31%; height: 120px;
+            background: #8e44ad url('https://www.svgrepo.com/show/418571/treasure-chest-gold.svg') no-repeat center 10px;
+            background-size: 55px; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center;
+            padding-bottom: 8px; color: white; font-size: 0.8rem; font-weight: bold; text-align: center;
+            box-shadow: 0 8px 0 #4a235a; text-shadow: 1px 1px 2px black;
+        }
+
+        .chest.highlight { transform: scale(1.05); background-color: #9b59b6; }
+
+        .stats-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 15px; background: rgba(0,0,0,0.7); color: white; border-radius: 15px; font-size: 1.2rem;
+        }
+
+        #hint-box {
+            position: absolute; top: 10%; left: 50%; transform: translateX(-50%);
+            background: #f1c40f; color: #2c3e50; padding: 15px; border-radius: 15px;
+            border: 3px solid white; display: none; z-index: 2000; width: 80%; text-align: center;
+        }
+
+        .btn {
+            background: #2ecc71; color: white; border: none; padding: 15px 30px; font-size: 1.4rem;
+            border-radius: 20px; box-shadow: 0 8px 0 #27ae60; font-weight: bold; cursor: pointer;
+            text-decoration: none; display: inline-block; margin: 10px 0;
+        }
+        .btn-orange { background: #e67e22; box-shadow: 0 5px 0 #d35400; font-size: 0.9rem; width: 100%; }
+
+        .frozen { pointer-events: none !important; background-color: #ff7675 !important; color: white !important; }
+        .word.error { animation: wobble 0.3s ease; }
+        @keyframes wobble { 0% {transform:translateX(0)} 25% {transform:translateX(-10px)} 75% {transform:translateX(10px)} }
+    </style>
+</head>
+<body>
+
+    <div id="hint-box"></div>
+
+    <div id="setup-screen" class="screen-container active">
+        <h1 style="color:#2c3e50; text-shadow:2px 2px white;">🏝️ ТЪРСАЧИ НА СЪКРОВИЩА</h1>
+        <div class="card">
+            <h3>Избери своя аватар:</h3>
+            <div style="display:flex; justify-content:center; gap:15px; margin-bottom:20px;">
+                <div class="av-item" style="font-size:3.5rem; cursor:pointer;" onclick="selectAv('🐱', this)">🐱</div>
+                <div class="av-item" style="font-size:3.5rem; cursor:pointer;" onclick="selectAv('🦊', this)">🦊</div>
+                <div class="av-item" style="font-size:3.5rem; cursor:pointer;" onclick="selectAv('🦜', this)">🦜</div>
+                <div class="av-item" style="font-size:3.5rem; cursor:pointer;" onclick="selectAv('🏴‍☠️', this)">🏴‍☠️</div>
+            </div>
+            <button class="btn" onclick="startGame()">ЗАПОЧНИ!</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen-container">
+        <div class="island-view"></div>
+        <div class="game-panel">
+            <div class="stats-bar">
+                <span id="p-av"></span>
+                <span style="background:#e74c3c; padding:2px 8px; border-radius:8px;">⏳ <span id="clock">60</span>s</span>
+                <span id="score">0</span>
+            </div>
+            <div class="pool" id="pool"></div>
+            <div class="chest-area">
+                <div class="chest" data-type="n">Съществително</div>
+                <div class="chest" data-type="a">Прилагателно</div>
+                <div class="chest" data-type="v">Глагол</div>
+            </div>
+            <button class="btn btn-orange" onclick="showHistory()">ПРОВЕРИ ГРЕШКИТЕ</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen-container">
+        <div class="card">
+            <h1>🏴‍☠️ ПРИКЛЮЧЕНИЕТО ПРИКЛЮЧИ!</h1>
+            <h2 id="final-res" style="font-size:3.5rem; color:#27ae60; margin: 15px 0;">0 точки</h2>
+            <button class="btn btn-orange" style="margin-bottom: 10px;" onclick="showHistory()">ПРОВЕРИ ГРЕШКИТЕ</button>
+            <br>
+            <button class="btn" onclick="location.reload()">НОВА ИГРА</button>
+        </div>
+    </div>
+
+    <audio id="sound-err" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+    <script>
+        const bank = [
+            // СЪЩЕСТВИТЕЛНИ (34)
+            {t:'куче',c:'n',h:'Кой? Кучето. Животно.'}, {t:'книга',c:'n',h:'Какво? Книга. Предмет.'}, {t:'море',c:'n',h:'Какво? Море.'}, {t:'дете',c:'n',h:'Кой? Детето.'}, {t:'слънце',c:'n',h:'Какво? Слънце.'}, {t:'ябълка',c:'n',h:'Какво? Ябълка.'}, {t:'кораб',c:'n',h:'Какво? Кораб.'}, {t:'цвете',c:'n',h:'Какво? Цвете.'}, {t:'училище',c:'n',h:'Къде? Училище.'}, {t:'риба',c:'n',h:'Кой? Рибата.'}, {t:'птица',c:'n',h:'Кой? Птицата.'}, {t:'сняг',c:'n',h:'Какво? Сняг.'}, {t:'хляб',c:'n',h:'Какво? Хляб.'}, {t:'гора',c:'n',h:'Какво? Гора.'}, {t:'облак',c:'n',h:'Какво? Облак.'}, {t:'стол',c:'n',h:'Какво? Стол.'}, {t:'маса',c:'n',h:'Какво? Маса.'}, {t:'врата',c:'n',h:'Какво? Врата.'}, {t:'прозорец',c:'n',h:'Какво? Прозорец.'}, {t:'ученик',c:'n',h:'Кой? Ученикът.'}, {t:'капитан',c:'n',h:'Кой? Капитанът.'}, {t:'остров',c:'n',h:'Какво? Остров.'}, {t:'път',c:'n',h:'Какво? Път.'}, {t:'злато',c:'n',h:'Какво? Злато.'}, {t:'дърво',c:'n',h:'Какво? Дърво.'}, {t:'кола',c:'n',h:'Какво? Кола.'}, {t:'молив',c:'n',h:'Какво? Молив.'}, {t:'шапка',c:'n',h:'Какво? Шапка.'}, {t:'вода',c:'n',h:'Какво? Вода.'}, {t:'пясък',c:'n',h:'Какво? Пясък.'}, {t:'камък',c:'n',h:'Какво? Камък.'}, {t:'дъжд',c:'n',h:'Какво? Дъжд.'}, {t:'вятър',c:'n',h:'Какво? Вятър.'}, {t:'луна',c:'n',h:'Какво? Луна.'},
+            // ГЛАГОЛИ (33)
+            {t:'пее',c:'v',h:'Какво прави? Пее.'}, {t:'тича',c:'v',h:'Какво прави? Тича.'}, {t:'играе',c:'v',h:'Какво прави? Играе.'}, {t:'плува',c:'v',h:'Какво прави? Плува.'}, {t:'чете',c:'v',h:'Какво прави? Чете.'}, {t:'пише',c:'v',h:'Какво прави? Пише.'}, {t:'готви',c:'v',h:'Какво прави? Готви.'}, {t:'мие',c:'v',h:'Какво прави? Мие.'}, {t:'скача',c:'v',h:'Какво прави? Скача.'}, {t:'рисува',c:'v',h:'Какво прави? Рисува.'}, {t:'смее се',c:'v',h:'Какво прави? Смее се.'}, {t:'яде',c:'v',h:'Какво прави? Яде.'}, {t:'пие',c:'v',h:'Какво прави? Пие.'}, {t:'лети',c:'v',h:'Какво прави? Лети.'}, {t:'мисли',c:'v',h:'Какво прави? Мисли.'}, {t:'слуша',c:'v',h:'Какво прави? Слуша.'}, {t:'гледа',c:'v',h:'Какво прави? Гледа.'}, {t:'спи',c:'v',h:'Какво прави? Спи.'}, {t:'ходи',c:'v',h:'Какво прави? Ходи.'}, {t:'чисти',c:'v',h:'Какво прави? Чисти.'}, {t:'учи',c:'v',h:'Какво прави? Учи.'}, {t:'помага',c:'v',h:'Какво прави? Помага.'}, {t:'дава',c:'v',h:'Какво прави? Дава.'}, {t:'взема',c:'v',h:'Какво прави? Взема.'}, {t:'пътува',c:'v',h:'Какво прави? Пътува.'}, {t:'печели',c:'v',h:'Какво прави? Печели.'}, {t:'търси',c:'v',h:'Какво прави? Търси.'}, {t:'намира',c:'v',h:'Какво прави? Намира.'}, {t:'грее',c:'v',h:'Какво прави? Грее.'}, {t:'духа',c:'v',h:'Какво прави? Духа.'}, {t:'вали',c:'v',h:'Какво прави? Вали.'}, {t:'кара',c:'v',h:'Какво прави? Кара.'}, {t:'плаче',c:'v',h:'Какво прави? Плаче.'},
+            // ПРИЛАГАТЕЛНИ (33)
+            {t:'красив',c:'a',h:'Какъв? Красив.'}, {t:'умен',c:'a',h:'Какъв? Умен.'}, {t:'зелен',c:'a',h:'Какъв? Зелен.'}, {t:'бърз',c:'a',h:'Какъв? Бърз.'}, {t:'силен',c:'a',h:'Какъв? Силен.'}, {t:'топъл',c:'a',h:'Какъв? Топъл.'}, {t:'чист',c:'a',h:'Какъв? Чист.'}, {t:'вкусен',c:'a',h:'Какъв? Вкусен.'}, {t:'голям',c:'a',h:'Какъв? Голям.'}, {t:'смел',c:'a',h:'Какъв? Смел.'}, {t:'малък',c:'a',h:'Какъв? Малък.'}, {t:'студен',c:'a',h:'Какъв? Студен.'}, {t:'червен',c:'a',h:'Какъв? Червен.'}, {t:'син',c:'a',h:'Какъв? Син.'}, {t:'жълт',c:'a',h:'Какъв? Жълт.'}, {t:'добър',c:'a',h:'Какъв? Добър.'}, {t:'лош',c:'a',h:'Какъв? Лош.'}, {t:'висок',c:'a',h:'Какъв? Висок.'}, {t:'нисък',c:'a',h:'Какъв? Нисък.'}, {t:'нов',c:'a',h:'Какъв? Нов.'}, {t:'стар',c:'a',h:'Какъв? Стар.'}, {t:'весел',c:'a',h:'Какъв? Весел.'}, {t:'тъжен',c:'a',h:'Какъв? Тъжен.'}, {t:'дълъг',c:'a',h:'Какъв? Дълъг.'}, {t:'къс',c:'a',h:'Какъв? Къс.'}, {t:'твърд',c:'a',h:'Какъв? Твърд.'}, {t:'мек',c:'a',h:'Какъв? Мек.'}, {t:'тежък',c:'a',h:'Какъв? Тежък.'}, {t:'лек',c:'a',h:'Какъв? Лек.'}, {t:'светъл',c:'a',h:'Какъв? Светъл.'}, {t:'тъмен',c:'a',h:'Какъв? Тъмен.'}, {t:'сладък',c:'a',h:'Какъв? Сладък.'}, {t:'кисел',c:'a',h:'Какъв? Кисел.'}
+        ];
+
+        let player = { av:'🐱', sc:0, err:[] };
+        let time = 60, timer;
+
+        function selectAv(av, el) {
+            document.querySelectorAll('.av-item').forEach(i => i.style.transform = 'scale(1)');
+            el.style.transform = 'scale(1.3)'; player.av = av;
+        }
+
+        function startGame() {
+            document.getElementById('setup-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            document.getElementById('p-av').innerText = player.av;
+            const pool = document.getElementById('pool');
+            const words = [...bank].sort(() => 0.5 - Math.random()).slice(0, 40);
+            
+            words.forEach(word => {
+                const w = document.createElement('div');
+                w.className = 'word'; w.innerText = word.t;
+                w.style.left = Math.random() * 75 + '%'; w.style.top = Math.random() * 80 + '%';
+
+                let isDrag = false, ox, oy;
+                const start = (e) => {
+                    if(w.classList.contains('frozen')) return;
+                    isDrag = true;
+                    const c = e.type.includes('touch') ? e.touches[0] : e;
+                    ox = c.clientX - w.getBoundingClientRect().left;
+                    oy = c.clientY - w.getBoundingClientRect().top;
+                    w.style.zIndex = 1000;
+                };
+                const move = (e) => {
+                    if(!isDrag) return;
+                    e.preventDefault();
+                    const c = e.type.includes('touch') ? e.touches[0] : e;
+                    const rect = pool.getBoundingClientRect();
+                    w.style.left = (c.clientX - ox - rect.left) + 'px';
+                    w.style.top = (c.clientY - oy - rect.top) + 'px';
+                    document.querySelectorAll('.chest').forEach(chest => {
+                        const r = chest.getBoundingClientRect();
+                        if(c.clientX > r.left && c.clientX < r.right && c.clientY > r.top && c.clientY < r.bottom) 
+                            chest.classList.add('highlight');
+                        else chest.classList.remove('highlight');
+                    });
+                };
+                const end = (e) => {
+                    if(!isDrag) return;
+                    isDrag = false;
+                    const c = e.type.includes('touch') ? e.changedTouches[0] : e;
+                    document.querySelectorAll('.chest').forEach(ch => ch.classList.remove('highlight'));
+                    const dropZone = document.elementFromPoint(c.clientX, c.clientY);
+                    const chest = dropZone ? dropZone.closest('.chest') : null;
+                    if(chest) {
+                        if(word.c === chest.dataset.type) {
+                            player.sc += 2; w.remove();
+                        } else {
+                            player.sc -= 1;
+                            player.err.push(`"${word.t}" не е за "${chest.innerText}"`);
+                            document.getElementById('sound-err').play();
+                            w.classList.add('frozen', 'error');
+                            showHint(word.h);
+                            setTimeout(() => { w.classList.remove('frozen', 'error'); hideHint(); }, 2500);
+                        }
+                        document.getElementById('score').innerText = player.sc;
+                    }
+                    w.style.zIndex = 10;
+                };
+                w.addEventListener('mousedown', start);
+                window.addEventListener('mousemove', move);
+                window.addEventListener('mouseup', end);
+                w.addEventListener('touchstart', start, {passive: false});
+                window.addEventListener('touchmove', move, {passive: false});
+                window.addEventListener('touchend', end);
+                pool.appendChild(w);
+            });
+            timer = setInterval(() => {
+                time--; document.getElementById('clock').innerText = time;
+                if(time <= 0) endGame();
+            }, 1000);
+        }
+
+        function showHint(text) {
+            const h = document.getElementById('hint-box');
+            h.innerHTML = "💡 <b>Подсказка:</b><br>" + text;
+            h.style.display = 'block';
+        }
+
+        function hideHint() { document.getElementById('hint-box').style.display = 'none'; }
+
+        function showHistory() {
+            alert(player.err.length === 0 ? "Нямаш грешки до момента! Страхотно!" : "Твоите грешки:\n" + player.err.join("\n"));
+        }
+
+        function endGame() {
+            clearInterval(timer);
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+            document.getElementById('final-res').innerText = player.sc + " точки";
+        }
+    </script>
+</body>
+</html>
